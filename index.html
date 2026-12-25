@@ -5,7 +5,7 @@
 <main><header><strong>SPOT <i>KICK</i></strong><div><button id="reset" aria-label="Restart">↻</button> <button id="music">▶ &nbsp; Y Que Fue</button></div></header>
 <section><small>LEVEL<span id="level">1</span></small><small>GOALS<span id="goals">0</span></small><small>SHOTS<span id="shots">0</span></small></section>
 <canvas id="pitch"></canvas><footer><small>SHOOTER</small><button class="on" id="a">Lionel Messi</button><button id="b">Lamine Yamal</button></footer><p>Drag toward the goal and sweep left or right to curve the shot.</p></main>
-<audio id="song" loop src="song.mp3"></audio>
+<audio id="song" loop preload="metadata" src="./song.mp3?v=4f72167"></audio>
 <script>
 const c=pitch.getContext('2d'),bg=document.createElement('canvas'),g=bg.getContext('2d'),R=Math.random
 let W,H,X,Y,B,drag,curveStart,shot,n=0,m=0,last=0,alt=false
@@ -87,7 +87,16 @@ requestAnimationFrame(draw)}
 requestAnimationFrame(draw)
 a.onclick=b.onclick=e=>{if(shot)return;alt=e.currentTarget===b;a.classList.toggle('on',!alt);b.classList.toggle('on',alt)}
 reset.onclick=()=>{shot=drag=null;curveStart=null;last=n=m=0;level.textContent=1;shots.textContent=goals.textContent=0}
-music.onclick=()=>song.paused?song.play():song.pause()
-song.onplay=()=>music.textContent='Ⅱ   Y Que Fue'
-song.onpause=()=>music.textContent='▶   Y Que Fue'
+const track=document.getElementById('song'), toggle=document.getElementById('music')
+const idle=()=>toggle.textContent='▶   Y Que Fue'
+const failed=()=>toggle.textContent='↻ Retry music'
+toggle.onclick=async()=>{
+ if(!track.paused){track.pause();return}
+ if(track.error){track.src='./song.mp3?v='+Date.now()}
+ toggle.textContent='Loading…'
+ try{await track.play()}catch(err){if(err.name!=='AbortError')failed()}
+}
+track.onplaying=()=>toggle.textContent='Ⅱ   Y Que Fue'
+track.onpause=()=>track.error?failed():idle()
+track.onerror=failed
 </script>
