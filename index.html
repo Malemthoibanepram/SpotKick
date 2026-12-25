@@ -1,14 +1,25 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spot Kick</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080e19;color:white;font: bold 15px Arial;display:grid;place-items:center;min-height:100svh}main{width:min(100%,1100px,135vh);padding:12px}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px}header,footer{padding:12px 0}strong{font:italic 1000 clamp(20px,4vw,34px) Arial;letter-spacing:-1px}i,span{color:#caff45}button{background:#172235;border:1px solid #38445a;border-radius:30px;padding:12px 18px;color:white;font:bold 14px Arial;cursor:pointer}button.on{background:#caff45;color:#101923}canvas{display:block;width:100%;touch-action:none;border-radius:18px;cursor:crosshair}section{justify-content:center;gap:6vw;background:#111d30;border-radius:14px;padding:10px;margin-bottom:8px}small{font-size:11px;letter-spacing:1px;color:#afbdd2}span{margin-left:7px;font-size:20px}footer{justify-content:center}p{text-align:center;margin:6px;color:#c5d4ec} @media(max-width:600px){main{padding:6px}button{padding:11px;font-size:12px}small{font-size:10px}p{font-size:13px}}
+#difficulty{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0}#difficulty button{min-height:44px}
 </style>
 <main><header><strong>SPOT <i>KICK</i></strong><div><button id="reset" aria-label="Restart">↻</button> <button id="music">▶ &nbsp; Y Que Fue</button></div></header>
 <section><small>LEVEL<span id="level">1</span></small><small>GOALS<span id="goals">0</span></small><small>SHOTS<span id="shots">0</span></small></section>
+<div id="difficulty" role="group" aria-label="Difficulty"><small>DIFFICULTY</small>
+<button type="button" data-mode="easy" aria-pressed="true" class="on">Easy</button>
+<button type="button" data-mode="medium" aria-pressed="false">Medium</button>
+<button type="button" data-mode="hard" aria-pressed="false">Hard</button></div>
 <canvas id="pitch"></canvas><footer><small>SHOOTER</small><button class="on" id="a">Lionel Messi</button><button id="b">Lamine Yamal</button></footer><p>Drag toward the goal and sweep left or right to curve the shot.</p></main>
 <audio id="song" loop preload="metadata" src="./song.mp3?v=4f72167"></audio>
 <script>
 const c=pitch.getContext('2d'),bg=document.createElement('canvas'),g=bg.getContext('2d'),R=Math.random
 let W,H,X,Y,B,drag,curveStart,shot,n=0,m=0,last=0,alt=false
+const difficulties = {
+  easy:   { initialSkill: 0,    extraReach: 0,  aimError: 1 },
+  medium: { initialSkill: 0.42, extraReach: 12, aimError: 0.88 },
+  hard:   { initialSkill: 0.76, extraReach: 24, aimError: 0.70 }
+}
+let difficulty = difficulties.easy
 function rect(k,x,y,w,h,f){k.fillStyle=f;k.fillRect(x,y,w,h)}
 function dot(k,x,y,r,f){k.beginPath();k.arc(x,y,r,0,7);k.fillStyle=f;k.fill()}
 function line(k,x,y,u,v,w,f){k.beginPath();k.moveTo(x,y);k.lineTo(u,v);k.strokeStyle=f;k.lineWidth=w;k.stroke()}
@@ -64,8 +75,10 @@ pitch.onpointercancel=()=>{drag=null;curveStart=null}
 pitch.onpointerup=e=>{
 if(!drag)return
 let [x,y]=pos(e),hint=drag[0];drag=null;if(y>B-70)return
-let skill=n/(n+6),guess=.75*hint+.25*last+(R()-.5)*(430-340*skill),reach=164+125*skill
-let dx=Math.max(-reach,Math.min(reach,guess)),dy=Math.max(Y-167,Math.min(Y-51,y+(R()-.5)*(180-145*skill)))
+let skill = difficulty.initialSkill + (1 - difficulty.initialSkill) * (n / (n + 6))
+let guess = .75*hint + .25*last + (R()-.5)*(430-340*skill)*difficulty.aimError
+let reach = 164 + 125*skill + difficulty.extraReach
+let dx=Math.max(-reach,Math.min(reach,guess)),dy=Math.max(Y-167,Math.min(Y-51,y+(R()-.5)*(180-145*skill)*difficulty.aimError))
 let curve=Math.max(-220,Math.min(220,(x-curveStart)*1.25));shot={x,y,dx,dy,curve,start:performance.now(),skill};curveStart=null;last=x}
 function draw(now){
 c.drawImage(bg,0,0)
@@ -87,6 +100,17 @@ requestAnimationFrame(draw)}
 requestAnimationFrame(draw)
 a.onclick=b.onclick=e=>{if(shot)return;alt=e.currentTarget===b;a.classList.toggle('on',!alt);b.classList.toggle('on',alt)}
 reset.onclick=()=>{shot=drag=null;curveStart=null;last=n=m=0;level.textContent=1;shots.textContent=goals.textContent=0}
+const difficultyButtons = document.querySelectorAll('#difficulty button')
+for (const button of difficultyButtons) {
+  button.onclick = () => {
+    if (shot || drag) return
+    difficulty = difficulties[button.dataset.mode]
+    for (const option of difficultyButtons) {
+      option.classList.toggle('on', option === button)
+      option.setAttribute('aria-pressed', String(option === button))
+    }
+  }
+}
 const track=document.getElementById('song'), toggle=document.getElementById('music')
 const idle=()=>toggle.textContent='▶   Y Que Fue'
 const failed=()=>toggle.textContent='↻ Retry music'
