@@ -1,0 +1,93 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spot Kick</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e19;color:white;font: bold 15px Arial;display:grid;place-items:center;min-height:100svh}main{width:min(100%,1100px,135vh);padding:12px}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px}header,footer{padding:12px 0}strong{font:italic 1000 clamp(20px,4vw,34px) Arial;letter-spacing:-1px}i,span{color:#caff45}button{background:#172235;border:1px solid #38445a;border-radius:30px;padding:12px 18px;color:white;font:bold 14px Arial;cursor:pointer}button.on{background:#caff45;color:#101923}canvas{display:block;width:100%;touch-action:none;border-radius:18px;cursor:crosshair}section{justify-content:center;gap:6vw;background:#111d30;border-radius:14px;padding:10px;margin-bottom:8px}small{font-size:11px;letter-spacing:1px;color:#afbdd2}span{margin-left:7px;font-size:20px}footer{justify-content:center}p{text-align:center;margin:6px;color:#c5d4ec} @media(max-width:600px){main{padding:6px}button{padding:11px;font-size:12px}small{font-size:10px}p{font-size:13px}}
+</style>
+<main><header><strong>SPOT <i>KICK</i></strong><div><button id="reset" aria-label="Restart">↻</button> <button id="music">▶ &nbsp; Y Que Fue</button></div></header>
+<section><small>LEVEL<span id="level">1</span></small><small>GOALS<span id="goals">0</span></small><small>SHOTS<span id="shots">0</span></small></section>
+<canvas id="pitch"></canvas><footer><small>SHOOTER</small><button class="on" id="a">Lionel Messi</button><button id="b">Lamine Yamal</button></footer><p>Drag toward the goal and sweep left or right to curve the shot.</p></main>
+<audio id="song" loop src="song.mp3"></audio>
+<script>
+const c=pitch.getContext('2d'),bg=document.createElement('canvas'),g=bg.getContext('2d'),R=Math.random
+let W,H,X,Y,B,drag,curveStart,shot,n=0,m=0,last=0,alt=false
+function rect(k,x,y,w,h,f){k.fillStyle=f;k.fillRect(x,y,w,h)}
+function dot(k,x,y,r,f){k.beginPath();k.arc(x,y,r,0,7);k.fillStyle=f;k.fill()}
+function line(k,x,y,u,v,w,f){k.beginPath();k.moveTo(x,y);k.lineTo(u,v);k.strokeStyle=f;k.lineWidth=w;k.stroke()}
+function label(t,x,y,z,f='white'){c.fillStyle=f;c.font='900 '+z+'px Arial';c.textAlign='center';c.fillText(t,x,y)}
+function setup(){
+W=innerWidth<600?740:1200;H=W==740?900:650;X=W/2;Y=H-(W==740?420:300);B=H-98
+pitch.width=bg.width=W;pitch.height=bg.height=H
+let sky=g.createLinearGradient(0,0,0,Y);sky.addColorStop(0,'#06112d');sky.addColorStop(1,'#4266ae');rect(g,0,0,W,Y,sky)
+for(let j=0;j<3;j++){
+let y=Y-245+j*76
+rect(g,0,y,W,68,'#111d37')
+for(let i=0;i<W*2;i++)rect(g,R()*W,y+R()*65,3,4,['#9cbcff','#485f97','#eefaff','#ec476b','#32436a'][i%5])
+rect(g,0,y+68,W,3,'#60ceff')}
+for(let x of [X-300,X+300]){
+let y=Y-272;g.shadowColor='#acf4ff';g.shadowBlur=22
+for(let i=-6;i<=6;i++)for(let j=0;j<3;j++)rect(g,x+i*10,y+j*9,8,7,'white');g.shadowBlur=0}
+rect(g,0,Y-22,W,22,'#10214b')
+let grass=g.createLinearGradient(0,Y,0,H);grass.addColorStop(0,'#269e71');grass.addColorStop(1,'#07513f');rect(g,0,Y,W,H-Y,grass)
+for(let i=0;i<12;i+=2)rect(g,0,Y+i*i*4,W,(2*i+1)*4,'#002e2826')
+for(let i=0;i<24000;i++)rect(g,R()*W,Y+R()*(H-Y),2,2,'#fff1')
+for(let d of [-1,1])line(g,X+d*346,Y,X+d*480,Y+103,4,'#ffffffaa')
+line(g,X-480,Y+103,X+480,Y+103,4,'#ffffffaa')
+rect(g,X-330,Y-220,660,220,'#07152c99')
+for(let i=-330;i<=330;i+=15)line(g,X+i,Y-220,X+i,Y,1,'#ffffff65')
+for(let i=0;i<=220;i+=11)line(g,X-330,Y-i,X+330,Y-i,1,'#ffffff65')
+for(let d of [-1,1])line(g,X+d*330,Y,X+d*330,Y-220,10,'white')
+line(g,X-335,Y-220,X+335,Y-220,10,'white')
+drag=shot=null}
+setup();onresize=()=>{if((innerWidth<600)!=(W==740))setup()}
+function player(x,y,s,keeper,angle,kick){
+c.save();c.translate(x,y);c.scale(s,s);c.rotate(angle);c.lineCap='round'
+let kit=keeper?'#ff932d':alt?'#fb3866':'#53cffc'
+for(let d of [-1,1]){
+let l=d==1?kick:0
+line(c,d*12,8,d*23+l*25,49-l*55,15,'#19213b')
+line(c,d*23+l*25,49-l*55,d*27+l*26,62-l*70,11,'white')
+line(c,d*25+l*25,65-l*70,d*34+l*26,65-l*70,9,'#10172b')
+let h=keeper?Math.min(1,Math.abs(angle)*2):kick
+line(c,d*18,-26,d*(39+16*h),3-57*h,14,kit)
+dot(c,d*(39+16*h),3-57*h,9,'white')}
+rect(c,-21,-34,42,44,kit);rect(c,-21,6,42,9,'#182039')
+if(!keeper)label(alt?'19':'10',0,-2,24,'#102041')
+dot(c,0,-51,21,'#15223c');if(keeper){line(c,-12,-51,12,-51,10,'#65faff')}else line(c,-10,-51,10,-51,5,kit)
+c.restore()}
+function ball(x,y,r,t){
+c.save();c.translate(x,y);c.rotate(t);dot(c,0,0,r,'white')
+for(let i=0;i<5;i++){c.rotate(2*Math.PI/5);line(c,0,0,0,r*.87,1,'#8792a8');dot(c,0,r*.84,r*.16,'#14203a')}
+dot(c,0,0,r*.32,'#14203a');c.restore()}
+function pos(e){let r=pitch.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width-X,(e.clientY-r.top)*H/r.height]}
+pitch.onpointerdown=e=>{let [x,y]=pos(e);if(!shot&&Math.hypot(x,y-B)<74){pitch.setPointerCapture(e.pointerId);curveStart=x;drag=[x,y]}}
+pitch.onpointermove=e=>{if(drag)drag=pos(e)}
+pitch.onpointercancel=()=>{drag=null;curveStart=null}
+pitch.onpointerup=e=>{
+if(!drag)return
+let [x,y]=pos(e),hint=drag[0];drag=null;if(y>B-70)return
+let skill=n/(n+6),guess=.75*hint+.25*last+(R()-.5)*(430-340*skill),reach=164+125*skill
+let dx=Math.max(-reach,Math.min(reach,guess)),dy=Math.max(Y-167,Math.min(Y-51,y+(R()-.5)*(180-145*skill)))
+let curve=Math.max(-220,Math.min(220,(x-curveStart)*1.25));shot={x,y,dx,dy,curve,start:performance.now(),skill};curveStart=null;last=x}
+function draw(now){
+c.drawImage(bg,0,0)
+let q=shot,t=q?(now-q.start)/720:0,p=Math.min(1,t),u=q?Math.max(0,Math.min(1,(p-.26+.2*q.skill)/(.74-.2*q.skill))):0
+u=u*u*(3-2*u)
+let x=q?q.dx*u:0,y=q?Y-68+(q.dy-Y+68)*u:Y-68
+player(X+x,y,1,true,x/220,0)
+if(!q){rect(c,X-105,Y-207,210,32,'#071327');label('GK   EMI MARTÍNEZ',X,Y-184,18)}
+player(X-122+64*Math.min(1,t*6),B-71,1.36,false,-.09,Math.sin(Math.min(1,t*3)*Math.PI))
+if(drag){let [i,j]=drag,curve=Math.max(-220,Math.min(220,(i-(curveStart??X))*1.25));c.setLineDash([5,14]);c.beginPath();c.moveTo(X,B);c.quadraticCurveTo(X+curve*.8,(B+j)*.5,X+i,j);c.strokeStyle='white';c.lineWidth=5;c.stroke();c.setLineDash([]);dot(c,X+i,j,20,'#caff45');dot(c,X+i,j,12,'#09263e')}
+else if(!q){dot(c,X,B,44+3*Math.sin(now/230),'#caff4566');label('↑',X,B-60,36,'#caff45')}
+if(q&&t>=1&&!q.result){
+q.result=Math.abs(q.x)>318||q.y<Y-208||q.y>Y-12?'MISS':Math.hypot(q.x-x,q.y-y)<61+15*q.skill?'SAVED':'GOAL!'
+if(q.result=='GOAL!')n++
+m++;shots.textContent=m;goals.textContent=n;level.textContent=n+1}
+ball(X+(q?(q.x*p+q.curve*Math.sin(p*Math.PI)):0),q?B+(q.y-B)*p-48*Math.sin(p*Math.PI):B,32-21*p,p*11+(q?q.curve*.018:0))
+if(q&&q.result){rect(c,X-125,Y+28,250,70,'#081328');label(q.result,X,Y+80,46,'#caff45');if(t>2.5)shot=null}
+requestAnimationFrame(draw)}
+requestAnimationFrame(draw)
+a.onclick=b.onclick=e=>{if(shot)return;alt=e.currentTarget===b;a.classList.toggle('on',!alt);b.classList.toggle('on',alt)}
+reset.onclick=()=>{shot=drag=null;curveStart=null;last=n=m=0;level.textContent=1;shots.textContent=goals.textContent=0}
+music.onclick=()=>song.paused?song.play():song.pause()
+song.onplay=()=>music.textContent='Ⅱ   Y Que Fue'
+song.onpause=()=>music.textContent='▶   Y Que Fue'
+</script>
